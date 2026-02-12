@@ -232,9 +232,15 @@ def main():
         "--log-file",
         help="Also write log output to this file",
     )
+    parser.add_argument(
+        "--verbose", action="store_true",
+        help="Enable verbose logging (log every file processed)",
+    )
     args = parser.parse_args()
 
     setup_logging(args.log_file)
+    if args.verbose:
+        logging.getLogger().setLevel(logging.DEBUG)
 
     # Check we're running as root (needed for mount_apfs)
     if os.geteuid() != 0:
@@ -346,6 +352,7 @@ def main():
                 if snap_found % 200 == 0:
                     logging.info("  ... scanned %d files so far (%d new)", snap_found, snap_new)
 
+                logging.debug("Processing: %s", fpath)
                 file_hash = hash_file(fpath)
                 if file_hash is None:
                     stats["err"] += 1
@@ -353,11 +360,13 @@ def main():
 
                 if file_hash in seen_hashes:
                     snap_dup += 1
+                    logging.debug("  -> Duplicate (skipped)")
                     continue
 
                 seen_hashes.add(file_hash)
                 snap_new += 1
                 original_name = os.path.basename(fpath)
+                logging.debug("  -> NEW file found: %s", original_name)
 
                 if not args.dry_run:
                     dest_path = unique_dest_path(dest_dir, original_name)
