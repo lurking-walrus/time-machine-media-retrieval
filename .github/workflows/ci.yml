@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pinned tool versions, the ones lurking-walrus/python-template's uv.lock pins.
+  RUFF_VERSION: "0.17.6"
+  PYRIGHT_VERSION: "1.1.414"
+
+jobs:
+  # A required status check. Don't add a path filter or a job-level `if:`: a
+  # required check that never reports blocks every merge.
+  python:
+    name: Python (ruff, pyright, smoke test)
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # No lockfile or pyproject to key a cache on.
+          enable-cache: false
+
+      # Ruff's classic default rules (pyflakes and the E4/E7/E9 errors). Ruff
+      # 0.17's wider default set also flags the script's logging.info calls on
+      # the root logger, which would mean rewriting the logging.
+      - name: Lint (ruff)
+        run: uvx "ruff@$RUFF_VERSION" check --select E4,E7,E9,F .
+
+      # Python files only: ruff 0.17 also formats Markdown.
+      - name: Format check (ruff)
+        run: uvx "ruff@$RUFF_VERSION" format --check --extend-exclude '*.md' .
+
+      # 3.9 is the Python 3 that macOS ships, which the README tells people to use.
+      - name: Type check (pyright, Python 3.9)
+        run: uvx "pyright@$PYRIGHT_VERSION" --pythonversion 3.9 extract_media.py
+
+      # The script needs macOS, sudo and a Time Machine drive to do real work;
+      # --help proves it imports and parses its arguments on old and new Python.
+      - name: Smoke test (--help on Python 3.9 and 3.14)
+        run: |
+          uv run --no-project --python 3.9 python extract_media.py --help
+          uv run --no-project --python 3.14 python extract_media.py --help

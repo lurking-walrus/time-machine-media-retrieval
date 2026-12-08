@@ -28,11 +28,11 @@ import subprocess
 import sys
 import tempfile
 import time
-from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # .env loader (no third-party dependencies)
 # ---------------------------------------------------------------------------
+
 
 def load_dotenv(env_path=None):
     """Read a .env file and set values as environment variable defaults."""
@@ -52,6 +52,7 @@ def load_dotenv(env_path=None):
             if key and key not in os.environ:
                 os.environ[key] = value
 
+
 load_dotenv()
 
 # ---------------------------------------------------------------------------
@@ -61,15 +62,39 @@ load_dotenv()
 BACKUP_VOLUME = os.environ.get("BACKUP_VOLUME", "/Volumes/my-backup")
 BACKUP_DEVICE = os.environ.get("BACKUP_DEVICE", "/dev/disk3s2")
 USER_SUBPATH = os.environ.get("USER_SUBPATH", "Macintosh HD - Data/Users/my-username")
-DEFAULT_DEST = os.path.expanduser(os.environ.get("DEST_DIR", "~/Documents/time-machine-media"))
+DEFAULT_DEST = os.path.expanduser(
+    os.environ.get("DEST_DIR", "~/Documents/time-machine-media")
+)
 
 PHOTO_EXTENSIONS = {
-    ".jpg", ".jpeg", ".png", ".heic", ".heif",
-    ".tiff", ".tif", ".gif", ".bmp", ".webp",
-    ".raw", ".cr2", ".cr3", ".nef", ".arw", ".dng", ".orf", ".rw2",
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".heic",
+    ".heif",
+    ".tiff",
+    ".tif",
+    ".gif",
+    ".bmp",
+    ".webp",
+    ".raw",
+    ".cr2",
+    ".cr3",
+    ".nef",
+    ".arw",
+    ".dng",
+    ".orf",
+    ".rw2",
 }
 VIDEO_EXTENSIONS = {
-    ".mov", ".mp4", ".m4v", ".avi", ".mkv", ".wmv", ".flv", ".webm",
+    ".mov",
+    ".mp4",
+    ".m4v",
+    ".avi",
+    ".mkv",
+    ".wmv",
+    ".flv",
+    ".webm",
 }
 
 # Subdirectories of the user home to scan (relative to user home).
@@ -79,7 +104,7 @@ SCAN_DIRS = [
     "Documents",
     "Downloads",
     "Movies",
-    "Pictures",               # includes Photos Library
+    "Pictures",  # includes Photos Library
     "Google Drive",
     "Library/Mail",
     "Library/Messages",
@@ -89,8 +114,16 @@ SCAN_DIRS = [
 
 # Directories to skip while walking inside the scanned dirs
 SKIP_DIRS = {
-    ".Trash", "Caches", "cache", "node_modules", ".git", ".npm",
-    "DerivedData", "__pycache__", ".venv", "venv",
+    ".Trash",
+    "Caches",
+    "cache",
+    "node_modules",
+    ".git",
+    ".npm",
+    "DerivedData",
+    "__pycache__",
+    ".venv",
+    "venv",
     "Application Support",
 }
 
@@ -99,6 +132,7 @@ HASH_CHUNK_SIZE = 65536  # 64 KB reads for hashing
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def setup_logging(log_file=None):
     handlers = [logging.StreamHandler(sys.stdout)]
@@ -115,7 +149,8 @@ def get_snapshot_names():
     """Return sorted list of APFS snapshot names on the backup volume."""
     result = subprocess.run(
         ["diskutil", "apfs", "listSnapshots", BACKUP_VOLUME],
-        capture_output=True, text=True,
+        capture_output=True,
+        text=True,
     )
     names = []
     for line in result.stdout.splitlines():
@@ -136,9 +171,9 @@ def mount_snapshot(snapshot_name, mountpoint):
     """Mount an APFS snapshot read-only. Returns True on success."""
     os.makedirs(mountpoint, exist_ok=True)
     result = subprocess.run(
-        ["mount_apfs", "-o", "ro", "-s", snapshot_name,
-         BACKUP_DEVICE, mountpoint],
-        capture_output=True, text=True,
+        ["mount_apfs", "-o", "ro", "-s", snapshot_name, BACKUP_DEVICE, mountpoint],
+        capture_output=True,
+        text=True,
     )
     if result.returncode != 0:
         logging.error("Mount failed for %s: %s", snapshot_name, result.stderr.strip())
@@ -208,24 +243,29 @@ def find_latest_previous_dir():
 # Main
 # ---------------------------------------------------------------------------
 
+
 def main():
     parser = argparse.ArgumentParser(
         description="Extract unique photos & videos from Time Machine APFS snapshots",
     )
     parser.add_argument(
-        "--dry-run", action="store_true",
+        "--dry-run",
+        action="store_true",
         help="Preview what would be copied without copying anything",
     )
     parser.add_argument(
-        "--dest", default=DEFAULT_DEST,
+        "--dest",
+        default=DEFAULT_DEST,
         help=f"Destination folder (default: {DEFAULT_DEST})",
     )
     parser.add_argument(
-        "--photos-only", action="store_true",
+        "--photos-only",
+        action="store_true",
         help="Skip video files, extract photos only",
     )
     parser.add_argument(
-        "--scan-all", action="store_true",
+        "--scan-all",
+        action="store_true",
         help="Scan entire user home (instead of just common photo locations)",
     )
     parser.add_argument(
@@ -233,7 +273,8 @@ def main():
         help="Also write log output to this file",
     )
     parser.add_argument(
-        "--verbose", action="store_true",
+        "--verbose",
+        action="store_true",
         help="Enable verbose logging (log every file processed)",
     )
     args = parser.parse_args()
@@ -244,10 +285,14 @@ def main():
 
     # Check we're running as root (needed for mount_apfs)
     if os.geteuid() != 0:
-        logging.error("This script must be run with sudo (required to mount APFS snapshots).")
+        logging.error(
+            "This script must be run with sudo (required to mount APFS snapshots)."
+        )
         sys.exit(1)
 
-    extensions = PHOTO_EXTENSIONS if args.photos_only else (PHOTO_EXTENSIONS | VIDEO_EXTENSIONS)
+    extensions = (
+        PHOTO_EXTENSIONS if args.photos_only else (PHOTO_EXTENSIONS | VIDEO_EXTENSIONS)
+    )
     dest_dir = args.dest
 
     logging.info("=" * 60)
@@ -256,8 +301,13 @@ def main():
     if args.dry_run:
         logging.info("*** DRY RUN — no files will be copied ***")
     logging.info("Destination : %s", dest_dir)
-    logging.info("File types  : %s", "photos only" if args.photos_only else "photos + videos")
-    logging.info("Scan scope  : %s", "entire user home" if args.scan_all else "common photo/video locations")
+    logging.info(
+        "File types  : %s", "photos only" if args.photos_only else "photos + videos"
+    )
+    logging.info(
+        "Scan scope  : %s",
+        "entire user home" if args.scan_all else "common photo/video locations",
+    )
 
     if not args.dry_run:
         os.makedirs(dest_dir, exist_ok=True)
@@ -272,7 +322,11 @@ def main():
             if h:
                 seen_hashes.add(h)
                 existing_count += 1
-        logging.info("Indexed %d existing files (%d unique hashes)", existing_count, len(seen_hashes))
+        logging.info(
+            "Indexed %d existing files (%d unique hashes)",
+            existing_count,
+            len(seen_hashes),
+        )
 
     # --- Discover snapshots ---
     snapshots = get_snapshot_names()
@@ -350,7 +404,9 @@ def main():
             for fpath in find_media_files(scan_root, extensions):
                 snap_found += 1
                 if snap_found % 200 == 0:
-                    logging.info("  ... scanned %d files so far (%d new)", snap_found, snap_new)
+                    logging.info(
+                        "  ... scanned %d files so far (%d new)", snap_found, snap_new
+                    )
 
                 logging.debug("Processing: %s", fpath)
                 file_hash = hash_file(fpath)
@@ -384,7 +440,9 @@ def main():
 
         logging.info(
             "Snapshot done: %d found, %d new, %d duplicates",
-            snap_found, snap_new, snap_dup,
+            snap_found,
+            snap_new,
+            snap_dup,
         )
 
         # Cleanup
