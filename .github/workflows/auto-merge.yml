@@ -18,6 +18,6 @@ jobs:
     # No push workflow here deploys or publishes, so require-token stays at its
     # default (false): without the automation App the merge falls back to
     # GITHUB_TOKEN with a warning.
-    uses: lurking-walrus/gh-automation/.github/workflows/auto-merge.yml@8b816404e41a5446d57b8d099cc41a5d417df4ec # main 2026-12-06
+    uses: lurking-walrus/gh-automation/.github/workflows/auto-merge.yml@082e22503ed48608156e9ad3c62d8da397af7823 # main 2026-12-06
     secrets:
       AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
