@@ -1,0 +1,25 @@
+# Added by the org drift automation (Lurking-Walrus/gh-automation-private, tools/new-repo-drift.sh).
+# Org convention: monthly, grouped minor/patch, and a 2-day cooldown so a fresh
+# publish never trips pnpm's minimumReleaseAge gate. `npm` is the right
+# ecosystem for pnpm repositories; there is no `pnpm` value.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 2
+    labels:
+      - "dependencies"
+      - "ci"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
